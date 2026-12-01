@@ -91,9 +91,13 @@ body.night .drawer .theme-btn .switch::after{transform:translateX(-24px);backgro
 .hero .meta{margin-top:22px;font-size:14px;font-weight:700;color:#EAD9C2}
 .hero .meta b{color:var(--gold)}
 
-/* ---------- MARQUEE (sticky: the gold band travels with the scroll,
-   so the moving words always sit on their high-contrast gold ground) ---------- */
-.marquee{position:sticky;top:0;z-index:59;background:var(--gold);color:var(--maroon);overflow:hidden;padding:10px 0;border-block:3px solid var(--maroon);box-shadow:0 6px 18px rgba(46,5,10,.18)}
+/* ---------- MARQUEE (in normal page flow, in its original place above the
+   hero — NOT sticky, NOT fixed, never pinned over the header or hero.
+   The contrast fix lives in the band itself: it is one solid gold band and
+   the moving track runs INSIDE it (overflow:hidden on the band), so the
+   words always travel on their own gold ground, never on a light page
+   background.) ---------- */
+.marquee{position:relative;background:var(--gold);color:var(--maroon);overflow:hidden;padding:10px 0;border-block:3px solid var(--maroon);box-shadow:0 6px 18px rgba(46,5,10,.18)}
 .marquee .track{display:flex;gap:0;width:max-content;animation:mq 26s linear infinite;font-weight:900;font-size:17px;white-space:nowrap}
 .marquee span{padding:0 14px}
 @keyframes mq{from{transform:translateX(0)}to{transform:translateX(50%)}}
@@ -111,7 +115,7 @@ body.night .drawer .theme-btn .switch::after{transform:translateX(-24px);backgro
 .cat-head .chev:hover{transform:scale(1.1)}
 .cat-head[aria-expanded="true"] .chev:hover{transform:rotate(180deg) scale(1.1)}
 
-@media (prefers-reduced-motion: reduce){.marquee .track{animation:none}.marquee{position:static;box-shadow:none}}
+@media (prefers-reduced-motion: reduce){.marquee .track{animation:none}.marquee{box-shadow:none}}
 
 /* ---------- GENERIC BANDS ---------- */
 .band{padding:84px 20px}
@@ -425,7 +429,8 @@ header.site.solid{padding-top:6px;padding-bottom:6px}
   </nav>
 </div>
 
-<!-- MARQUEE (first in flow so its sticky top:0 can travel the whole page) -->
+<!-- MARQUEE (in-flow gold band in its original place, right before the hero;
+     the moving words run inside the solid gold band itself) -->
 <div class="marquee" aria-hidden="true"><div class="track" id="mqTrack"></div></div>
 
 <!-- HERO -->
