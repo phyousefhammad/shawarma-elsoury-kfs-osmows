@@ -415,6 +415,16 @@ footer small{display:block;line-height:2;font-size:13px;color:#A98F6D}
 @keyframes brushTap{0%{transform:rotate(-1.2deg) scale(1)}35%{transform:rotate(-1.2deg) scale(.9)}65%{transform:rotate(-1.2deg) scale(1.06)}100%{transform:rotate(-1.2deg) scale(1)}}
 .pillnav.flash{animation:pillFlash 1.6s ease}
 @keyframes pillFlash{0%{box-shadow:0 0 0 0 rgba(251,199,53,0)}20%{box-shadow:0 0 0 3px var(--gold),0 10px 30px rgba(251,199,53,.5)}45%{box-shadow:0 0 0 0 rgba(251,199,53,0)}65%{box-shadow:0 0 0 3px var(--gold),0 10px 30px rgba(251,199,53,.5)}100%{box-shadow:0 0 0 0 rgba(251,199,53,0)}}
+/* المنيو fold: the badge toggles the whole menu body (pill bar + items).
+   JS animates the height; .closed is the resting folded state. The chevron
+   beside «المنيو» rotates to show the state: up while open, down while shut. */
+.menu-fold.closed{height:0;overflow:hidden}
+.menu-fold.animating{overflow:hidden}
+.menu-banner .brush{display:inline-flex;align-items:center;gap:16px}
+.menu-banner .brush .chev{width:.5em;height:.5em;flex:0 0 auto;display:block;transition:transform .5s cubic-bezier(.22,.8,.3,1)}
+.menu-banner .brush .chev svg{width:100%;height:100%;display:block}
+.menu-banner .brush[aria-expanded="true"] .chev{transform:rotate(180deg)}
+@media (prefers-reduced-motion: reduce){.menu-banner .brush .chev{transition:none}}
 .hot-band .in .num{animation:popIn .8s cubic-bezier(.22,.8,.3,1) .1s both}
 
 /* buttons: lift + light sweep */
@@ -587,9 +597,10 @@ header.site.solid{padding-top:6px;padding-bottom:6px}
 <!-- MENU -->
 <section class="menu-sec" id="menu">
   <div class="menu-banner reveal">
-    <button type="button" class="brush" id="menuBadge" aria-label="المنيو — اضغط للنزول لأصناف المنيو">المنيو</button>
+    <button type="button" class="brush" id="menuBadge" aria-expanded="true" aria-controls="menuFold" aria-label="المنيو — اضغط لطيّ المنيو أو فرده">المنيو<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#FBC735" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></span></button>
     <p>كل أصناف شاورما السوري — اختار، زوّد على السلة، وكمل طلبك واتساب.</p>
   </div>
+  <div class="menu-fold" id="menuFold">
   <div class="price-note reveal">تنبيه: الأسعار المعروضة من منيو سبتمبر 2023 وقد تكون اتغيرت — السعر النهائي يُؤكَّد مع المطعم عند تأكيد الطلب.</div>
   <div class="menu-tools">
     <button class="tool-type" id="typeBtn">
@@ -604,6 +615,7 @@ header.site.solid{padding-top:6px;padding-bottom:6px}
   <p class="no-results" id="noResults">لا توجد أصناف مطابقة لبحثك — جرّب كلمة تانية.</p>
   <div class="pillnav"><div class="row" id="pillRow"></div></div>
   <div id="menuBlocks"></div>
+  </div>
 </section>
 
 <!-- LOCATIONS -->
@@ -1252,29 +1264,77 @@ window.addEventListener('scroll', function(){
   pBar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
 }, {passive:true});
 
-/* ================= MENU BADGE (عنوان «المنيو» يفتح المنيو) =================
-   Tapping the big maroon المنيو badge: a press pulse on the badge itself,
-   then a smooth scroll down to the menu items (the sticky category pill bar
-   + the first section), and the pill bar flashes gold for a moment so it
-   reads as "the menu just opened". If a search filter hid the first
-   sections, it lands on the first visible one instead. */
+/* ================= MENU BADGE (عنوان «المنيو» يفرد المنيو ويطويه) =======
+   The big maroon المنيو badge is an expand/collapse toggle for the whole
+   menu body (price note, order-type/search tools, the sticky category pill
+   bar and all 93 items, wrapped in #menuFold). The menu starts OPEN: the
+   first tap folds it shut with a smooth height animation, the next tap
+   unfolds it again — and on unfolding it smooth-scrolls down to the items
+   and flashes the pill bar gold, as before. The gold chevron beside
+   «المنيو» rotates with the state (up = open, down = closed) and
+   aria-expanded tracks it. */
 (function(){
   var badge = document.getElementById('menuBadge');
-  if (!badge) return;
-  var nav = document.querySelector('.pillnav');
-  var flashTimer = null;
-  badge.addEventListener('click', function(){
-    badge.classList.remove('tap'); void badge.offsetWidth; badge.classList.add('tap');
+  var fold = document.getElementById('menuFold');
+  if (!badge || !fold) return;
+  var nav = fold.querySelector('.pillnav');
+  var open = true, animating = false, flashTimer = null;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function flashNav(){
+    if (!nav) return;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function(){
+      nav.classList.remove('flash'); void nav.offsetWidth; nav.classList.add('flash');
+    }, reduce ? 60 : 550);
+  }
+  function scrollToItems(){
     var target = null;
     document.querySelectorAll('.cat-block').forEach(function(s){ if (!target && s.offsetParent !== null) target = s; });
     target = target || nav || document.getElementById('menu');
-    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
-    if (nav){
-      clearTimeout(flashTimer);
-      flashTimer = setTimeout(function(){
-        nav.classList.remove('flash'); void nav.offsetWidth; nav.classList.add('flash');
-      }, reduce ? 60 : 550);
+    flashNav();
+  }
+  badge.addEventListener('click', function(){
+    if (animating) return;
+    badge.classList.remove('tap'); void badge.offsetWidth; badge.classList.add('tap');
+    if (open){
+      /* fold shut */
+      open = false;
+      badge.setAttribute('aria-expanded', 'false');
+      if (reduce){ fold.classList.add('closed'); return; }
+      animating = true;
+      var h0 = fold.scrollHeight;
+      var dur0 = Math.min(900, Math.max(420, h0 / 14));
+      fold.classList.add('animating');
+      fold.style.height = h0 + 'px';
+      void fold.offsetWidth;
+      fold.style.transition = 'height ' + dur0 + 'ms cubic-bezier(.22,.8,.3,1)';
+      fold.style.height = '0px';
+      setTimeout(function(){
+        fold.style.transition = ''; fold.style.height = '';
+        fold.classList.remove('animating'); fold.classList.add('closed');
+        animating = false;
+      }, dur0 + 50);
+    } else {
+      /* unfold, then land on the items like before */
+      open = true;
+      badge.setAttribute('aria-expanded', 'true');
+      fold.classList.remove('closed');
+      if (reduce){ scrollToItems(); return; }
+      animating = true;
+      fold.classList.add('animating');
+      fold.style.height = '0px';
+      void fold.offsetWidth;
+      var h1 = fold.scrollHeight;
+      var dur1 = Math.min(900, Math.max(420, h1 / 14));
+      fold.style.transition = 'height ' + dur1 + 'ms cubic-bezier(.22,.8,.3,1)';
+      fold.style.height = h1 + 'px';
+      setTimeout(function(){
+        fold.style.transition = ''; fold.style.height = '';
+        fold.classList.remove('animating');
+        animating = false;
+        scrollToItems();
+      }, dur1 + 50);
     }
   });
   badge.addEventListener('animationend', function(){ badge.classList.remove('tap'); });
