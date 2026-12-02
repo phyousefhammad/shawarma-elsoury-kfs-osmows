@@ -408,6 +408,13 @@ footer small{display:block;line-height:2;font-size:13px;color:#A98F6D}
 .special .grid.in .card{animation:popIn .7s cubic-bezier(.22,.8,.3,1) .15s both}
 .special .grid.in .price-giant{animation:floaty 5.5s ease-in-out .8s infinite}
 .menu-banner.in .brush{animation:wiggleIn .65s cubic-bezier(.22,.8,.3,1) .15s both}
+/* the المنيو badge is a working button: a quick press pulse on the badge
+   itself, and the category pill bar lights up once the scroll lands */
+.menu-banner button.brush{border:0}
+.menu-banner.in .brush.tap,.menu-banner .brush.tap{animation:brushTap .5s cubic-bezier(.22,.8,.3,1)}
+@keyframes brushTap{0%{transform:rotate(-1.2deg) scale(1)}35%{transform:rotate(-1.2deg) scale(.9)}65%{transform:rotate(-1.2deg) scale(1.06)}100%{transform:rotate(-1.2deg) scale(1)}}
+.pillnav.flash{animation:pillFlash 1.6s ease}
+@keyframes pillFlash{0%{box-shadow:0 0 0 0 rgba(251,199,53,0)}20%{box-shadow:0 0 0 3px var(--gold),0 10px 30px rgba(251,199,53,.5)}45%{box-shadow:0 0 0 0 rgba(251,199,53,0)}65%{box-shadow:0 0 0 3px var(--gold),0 10px 30px rgba(251,199,53,.5)}100%{box-shadow:0 0 0 0 rgba(251,199,53,0)}}
 .hot-band .in .num{animation:popIn .8s cubic-bezier(.22,.8,.3,1) .1s both}
 
 /* buttons: lift + light sweep */
@@ -580,7 +587,7 @@ header.site.solid{padding-top:6px;padding-bottom:6px}
 <!-- MENU -->
 <section class="menu-sec" id="menu">
   <div class="menu-banner reveal">
-    <span class="brush">المنيو</span>
+    <button type="button" class="brush" id="menuBadge" aria-label="المنيو — اضغط للنزول لأصناف المنيو">المنيو</button>
     <p>كل أصناف شاورما السوري — اختار، زوّد على السلة، وكمل طلبك واتساب.</p>
   </div>
   <div class="price-note reveal">تنبيه: الأسعار المعروضة من منيو سبتمبر 2023 وقد تكون اتغيرت — السعر النهائي يُؤكَّد مع المطعم عند تأكيد الطلب.</div>
@@ -779,7 +786,8 @@ var CATS = [
    ["وجبة السوري","نصف فرخة + 3 كرسبي + زنجر، مع رز وثومية ومخلل وعيش وبطاطس",400],
    ["وجبة فاميلي","فرخة مشوية + 4 قطع كرسبي + 2 ساندوتش شاورما + شيش طاووق، مع رز وبطاطس وعيش ومخلل وثومية",750],
    ["وجبة شيش طاووق","وجبة شيش طاووق — يبدأ من",125],["وجبة كرسبي","وجبة كرسبي — يبدأ من",125],
-   ["وجبة زنجر مقرمش","وجبة زنجر — يبدأ من",125],["وجبة كوردن بلو","وجبة كوردن بلو — يبدأ من",130]]},
+   ["وجبة زنجر مقرمش","وجبة زنجر — يبدأ من",125],["وجبة كوردن بلو","وجبة كوردن بلو — يبدأ من",130],
+   ["فاهيتا عربي","وجبة فاهيتا عربي — صغير / كبير 210",130],["مكسيكي عربي","وجبة مكسيكي عربي — صغير / كبير 210",130]]},
  {id:"fattah", t:"الفتات", items:[
    ["فتة ماسو™","شاورما فراخ مع قطعتين كرسبي، ورز وبطاطس وعيش وثومية ومخلل",150],
    ["فتة السعادة","كرسبي + زنجر + شاورما",200],["فتة الأكيل","فتة كرسبي وشاورما",200],
@@ -792,6 +800,8 @@ var CATS = [
    ["كريب شاورما فراخ","عادي / بالجبن 110",100],["كريب شاورما مكسيكي","عادي / بالجبن 110",100],
    ["كريب هوت دوج","عادي / بالجبن 110",100],["كريب بطاطس","عادي / بالجبن 80",70],
    ["كريب مشكل فراخ","شاورما + شيش طاووق + كرسبي — عادي / بالجبن 120",110],
+   ["كريب كازابلانكا","هوت دوج + برجر لحم + شاورما — عادي / بالجبن 120",110],
+   ["كريب سيرف إكس","كرسبي + زنجر + فاهيتا — عادي / بالجبن 120",110],
    ["كريب ميكس السوري","كوردن بلو + شاورما — عادي / بالجبن 120",110],
    ["كريب شيتوس","كوردن بلو + فاهيتا + كرسبي — عادي / بالجبن 120",110]]},
  {id:"west", t:"الغربي والبرجر", items:[
@@ -806,11 +816,11 @@ var CATS = [
    ["بطاطس سوري","بطاطس على الطريقة السورية",40],["بطاطس موتزاريلا","بطاطس بالموتزاريلا",50],
    ["بطاطس مكس جبن","بطاطس بميكس جبن",55],["بطاطس شاورما","بطاطس بالشاورما",55],
    ["بطاطس كرسبي","بطاطس بالكرسبي",65],["بطاطس ميكس","كرسبي + شاورما",75],
-   ["كبدة فراخ بالبطاطس","كبدة فراخ مع بطاطس",50],["طبق بطاطس شاورما","طبق بطاطس بالشاورما",85]]},
+   ["كبدة فراخ بالبطاطس","كبدة فراخ مع بطاطس",50],["طبق كرسبي بالبطاطس","قطع كرسبي مقرمشة مع بطاطس",85],
+   ["طبق بطاطس شاورما","طبق بطاطس بالشاورما",85]]},
  {id:"grill", t:"الفراخ المشوية", items:[
    ["فرخة مشوية بالطعم السوري","فرخة مشوية كاملة بالتتبيلة السورية",380],
    ["فرخة سادة بدون إضافات","فرخة مشوية سادة",330],["نص فرخة مشوية","نصف فرخة مشوية",200],
-   ["وجبة نص فرخة شواية","نص فرخة شواية مع رز وثومية ومخلل",200],
    ["وجبة دبوس ورك","وجبة دبوس وورك مشوي",185],["ربع فرخة صدر مشوية","ربع فرخة صدر",135],["ربع فرخة ورك مشوية","ربع فرخة ورك",115]]},
  {id:"extras", t:"الإضافات والمشروبات", items:[
    ["باكت بطاطس","بطاطس مقلية — يبدأ من",20],["طبق أرز","أرز",30],["عيش سوري","عيش سوري",5],
@@ -850,11 +860,13 @@ var CAT_IMG = {
 /* card line = ingredients/description only: the size wording moves into the
    detail sheet as priced options, and "يبدأ من" is not an ingredient */
 function cleanDesc(d){
-  return d.replace(/\s*—\s*عادي \/ بالجبن \d+/,'').replace(/\s*—\s*(السعر )?يبدأ من/,'').trim();
+  return d.replace(/\s*—\s*عادي \/ بالجبن \d+/,'').replace(/\s*—\s*صغير \/ كبير \d+/,'').replace(/\s*—\s*(السعر )?يبدأ من/,'').trim();
 }
 function itemOptions(it){
   var m = it[1].match(/عادي \/ بالجبن (\d+)/);
   if (m) return [{label:'عادي', price:it[2]}, {label:'بالجبن', price:parseInt(m[1],10)}];
+  var s = it[1].match(/صغير \/ كبير (\d+)/);
+  if (s) return [{label:'صغير', price:it[2]}, {label:'كبير', price:parseInt(s[1],10)}];
   return [{label:it[0], price:it[2]}];
 }
 var ICO_LARGE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>';
@@ -1239,6 +1251,35 @@ window.addEventListener('scroll', function(){
   var max = h.scrollHeight - h.clientHeight;
   pBar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
 }, {passive:true});
+
+/* ================= MENU BADGE (عنوان «المنيو» يفتح المنيو) =================
+   Tapping the big maroon المنيو badge: a press pulse on the badge itself,
+   then a smooth scroll down to the menu items (the sticky category pill bar
+   + the first section), and the pill bar flashes gold for a moment so it
+   reads as "the menu just opened". If a search filter hid the first
+   sections, it lands on the first visible one instead. */
+(function(){
+  var badge = document.getElementById('menuBadge');
+  if (!badge) return;
+  var nav = document.querySelector('.pillnav');
+  var flashTimer = null;
+  badge.addEventListener('click', function(){
+    badge.classList.remove('tap'); void badge.offsetWidth; badge.classList.add('tap');
+    var target = null;
+    document.querySelectorAll('.cat-block').forEach(function(s){ if (!target && s.offsetParent !== null) target = s; });
+    target = target || nav || document.getElementById('menu');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+    if (nav){
+      clearTimeout(flashTimer);
+      flashTimer = setTimeout(function(){
+        nav.classList.remove('flash'); void nav.offsetWidth; nav.classList.add('flash');
+      }, reduce ? 60 : 550);
+    }
+  });
+  badge.addEventListener('animationend', function(){ badge.classList.remove('tap'); });
+  if (nav) nav.addEventListener('animationend', function(){ nav.classList.remove('flash'); });
+})();
 
 refreshCartUI();
 </script>
