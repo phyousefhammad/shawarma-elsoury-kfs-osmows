@@ -418,10 +418,11 @@ footer small{display:block;line-height:2;font-size:13px;color:#A98F6D}
 /* المنيو fold: the badge toggles the whole menu body (pill bar + items).
    JS animates the height; .closed is the resting folded state. The chevron
    beside «المنيو» rotates to show the state: up while open, down while shut. */
-.menu-fold.closed{height:0;overflow:hidden}
-.menu-fold.animating{overflow:hidden}
+.menu-fold{transition:height .38s cubic-bezier(.22,.8,.3,1),opacity .32s ease,transform .38s cubic-bezier(.22,.8,.3,1)}
+.menu-fold.closed{height:0;overflow:hidden;opacity:0;transform:translateY(-12px)}
+.menu-fold.animating{overflow:hidden;pointer-events:none}
 .menu-banner .brush{display:inline-flex;align-items:center;gap:16px}
-.menu-banner .brush .chev{width:.5em;height:.5em;flex:0 0 auto;display:block;transition:transform .5s cubic-bezier(.22,.8,.3,1)}
+.menu-banner .brush .chev{width:.5em;height:.5em;flex:0 0 auto;display:block;transition:transform .38s cubic-bezier(.22,.8,.3,1)}
 .menu-banner .brush .chev svg{width:100%;height:100%;display:block}
 .menu-banner .brush[aria-expanded="true"] .chev{transform:rotate(180deg)}
 @media (prefers-reduced-motion: reduce){.menu-banner .brush .chev{transition:none}}
@@ -1285,7 +1286,7 @@ window.addEventListener('scroll', function(){
     clearTimeout(flashTimer);
     flashTimer = setTimeout(function(){
       nav.classList.remove('flash'); void nav.offsetWidth; nav.classList.add('flash');
-    }, reduce ? 60 : 550);
+    }, reduce ? 60 : 420);
   }
   function scrollToItems(){
     var target = null;
@@ -1297,26 +1298,35 @@ window.addEventListener('scroll', function(){
   badge.addEventListener('click', function(){
     if (animating) return;
     badge.classList.remove('tap'); void badge.offsetWidth; badge.classList.add('tap');
+    /* fast, smooth slide: a fixed ~0.38s for both directions (well under
+       half a second), with a slight fade riding along with the slide */
+    var DUR = 380;
+    var EASE = 'cubic-bezier(.22,.8,.3,1)';
+    var TRANS = 'height ' + DUR + 'ms ' + EASE + ', opacity ' + (DUR - 60) + 'ms ease, transform ' + DUR + 'ms ' + EASE;
     if (open){
-      /* fold shut */
+      /* fold shut: slide up + fade out */
       open = false;
       badge.setAttribute('aria-expanded', 'false');
       if (reduce){ fold.classList.add('closed'); return; }
       animating = true;
       var h0 = fold.scrollHeight;
-      var dur0 = Math.min(900, Math.max(420, h0 / 14));
       fold.classList.add('animating');
       fold.style.height = h0 + 'px';
+      fold.style.opacity = '1';
+      fold.style.transform = 'translateY(0)';
       void fold.offsetWidth;
-      fold.style.transition = 'height ' + dur0 + 'ms cubic-bezier(.22,.8,.3,1)';
+      fold.style.transition = TRANS;
       fold.style.height = '0px';
+      fold.style.opacity = '0';
+      fold.style.transform = 'translateY(-12px)';
       setTimeout(function(){
         fold.style.transition = ''; fold.style.height = '';
+        fold.style.opacity = ''; fold.style.transform = '';
         fold.classList.remove('animating'); fold.classList.add('closed');
         animating = false;
-      }, dur0 + 50);
+      }, DUR + 40);
     } else {
-      /* unfold, then land on the items like before */
+      /* unfold: slide down + fade in, then land on the items like before */
       open = true;
       badge.setAttribute('aria-expanded', 'true');
       fold.classList.remove('closed');
@@ -1324,17 +1334,21 @@ window.addEventListener('scroll', function(){
       animating = true;
       fold.classList.add('animating');
       fold.style.height = '0px';
+      fold.style.opacity = '0';
+      fold.style.transform = 'translateY(-12px)';
       void fold.offsetWidth;
       var h1 = fold.scrollHeight;
-      var dur1 = Math.min(900, Math.max(420, h1 / 14));
-      fold.style.transition = 'height ' + dur1 + 'ms cubic-bezier(.22,.8,.3,1)';
+      fold.style.transition = TRANS;
       fold.style.height = h1 + 'px';
+      fold.style.opacity = '1';
+      fold.style.transform = 'translateY(0)';
       setTimeout(function(){
         fold.style.transition = ''; fold.style.height = '';
+        fold.style.opacity = ''; fold.style.transform = '';
         fold.classList.remove('animating');
         animating = false;
         scrollToItems();
-      }, dur1 + 50);
+      }, DUR + 40);
     }
   });
   badge.addEventListener('animationend', function(){ badge.classList.remove('tap'); });
